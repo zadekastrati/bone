@@ -102,7 +102,12 @@ class ApplyBlackFridaySaleCommand extends Command
         // live immediately, whenever that is) — the end date stays fixed,
         // since that's the real intended cutoff regardless of start timing.
         $saleStartsAt = now();
-        $saleEndsAt = Carbon::parse('2026-11-29 00:00:00', 'Europe/Belgrade')->utc();
+        // Sale runs through the end of Nov 29 — i.e. midnight going INTO Nov 30,
+        // not midnight going into Nov 29. The original version of this line used
+        // '2026-11-29 00:00:00', which made the sale expire at the START of the
+        // last day instead of the end of it; fixed directly in production data
+        // on 2026-11-29 once the badges disappeared mid-afternoon.
+        $saleEndsAt = Carbon::parse('2026-11-30 00:00:00', 'Europe/Belgrade')->utc();
 
         $this->info($dryRun ? 'DRY RUN — no changes will be written.' : 'LIVE RUN — changes will be written now.');
         $this->line("Sale window (UTC): {$saleStartsAt} to {$saleEndsAt}");
