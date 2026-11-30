@@ -25,7 +25,9 @@
                             <td class="text-ink-600">{{ $code->label ?? '—' }}</td>
                             <td class="text-ink-600">{{ $code->percent_off }}%</td>
                             <td>
-                                @if ($code->isUsed())
+                                @if ($code->unlimited_uses)
+                                    <x-admin.badge tone="success">Reusable</x-admin.badge>
+                                @elseif ($code->isUsed())
                                     <x-admin.badge tone="neutral">Used</x-admin.badge>
                                 @else
                                     <x-admin.badge tone="success">Unused</x-admin.badge>

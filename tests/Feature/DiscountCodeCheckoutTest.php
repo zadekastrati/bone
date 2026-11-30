@@ -70,6 +70,16 @@ class DiscountCodeCheckoutTest extends TestCase
         ]);
     }
 
+    private function makeUnlimitedCode(int $percent = 15, ?string $label = 'Forta — brand ambassador'): DiscountCode
+    {
+        return DiscountCode::create([
+            'code' => 'FORTA-TEST'.uniqid(),
+            'label' => $label,
+            'percent_off' => $percent,
+            'unlimited_uses' => true,
+        ]);
+    }
+
     public function test_valid_discount_code_takes_the_percent_off_the_subtotal_only_not_shipping(): void
     {
         $code = $this->makeCode(30);
@@ -224,5 +234,58 @@ class DiscountCodeCheckoutTest extends TestCase
         $code->refresh();
         $this->assertNull($code->used_at);
         $this->assertNull($code->used_by_order_id);
+    }
+
+    public function test_unlimited_code_can_be_used_by_many_different_first_time_customers(): void
+    {
+        $code = $this->makeUnlimitedCode(15);
+
+        $this->addVariantToCart(1, '50.00');
+        $payload = $this->validCheckoutPayload();
+        $payload['discount_code'] = $code->code;
+        $this->post(route('checkout.store'), $payload)->assertSessionDoesntHaveErrors();
+
+        $firstOrder = Order::query()->latest('id')->firstOrFail();
+        $this->assertSame('7.50', $firstOrder->discount_amount);
+
+        // Code must still be unused/claimable afterwards.
+        $code->refresh();
+        $this->assertNull($code->used_at);
+        $this->assertNull($code->used_by_order_id);
+        $this->assertFalse($code->isUsed());
+
+        // A second, completely different customer uses the exact same code.
+        $this->addVariantToCart(1, '80.00');
+        $payload = $this->validCheckoutPayload();
+        $payload['guest_email'] = 'someone-else@example.com';
+        $payload['discount_code'] = $code->code;
+        $this->post(route('checkout.store'), $payload)->assertSessionDoesntHaveErrors();
+
+        $secondOrder = Order::query()->where('id', '!=', $firstOrder->id)->latest('id')->firstOrFail();
+        $this->assertSame($code->id, $secondOrder->discount_code_id);
+        $this->assertSame('12.00', $secondOrder->discount_amount);
+
+        $code->refresh();
+        $this->assertNull($code->used_at);
+    }
+
+    public function test_unlimited_code_is_still_rejected_for_a_customer_on_their_second_order(): void
+    {
+        $code = $this->makeUnlimitedCode(15);
+
+        // First (undiscounted) order for this email.
+        $this->addVariantToCart(1, '50.00');
+        $this->post(route('checkout.store'), $this->validCheckoutPayload());
+        $this->assertSame(1, Order::query()->count());
+
+        // Same email tries the ambassador code on a second order.
+        $this->addVariantToCart(1, '50.00');
+        $payload = $this->validCheckoutPayload();
+        $payload['discount_code'] = $code->code;
+
+        $this->post(route('checkout.store'), $payload)
+            ->assertSessionHasErrors('discount_code');
+
+        $this->assertSame(1, Order::query()->count());
     }
 }

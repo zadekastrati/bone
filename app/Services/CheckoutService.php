@@ -89,7 +89,7 @@ class CheckoutService
             // pass validation. Only one of them can win this update; the
             // other's order rolls back entirely (transaction) and they see a
             // normal error instead of two orders silently sharing one code.
-            if ($discountCode !== null) {
+            if ($discountCode !== null && ! $discountCode->unlimited_uses) {
                 $claimed = DiscountCode::query()
                     ->whereKey($discountCode->id)
                     ->whereNull('used_at')
