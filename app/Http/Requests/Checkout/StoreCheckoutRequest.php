@@ -107,6 +107,18 @@ class StoreCheckoutRequest extends FormRequest
             return;
         }
 
+        if ($discountCode->hasExpired()) {
+            $validator->errors()->add('discount_code', __('This discount code has expired.'));
+
+            return;
+        }
+
+        if (! $discountCode->hasStarted()) {
+            $validator->errors()->add('discount_code', __('This discount code is not active yet.'));
+
+            return;
+        }
+
         $email = $this->user()?->email ?? $this->input('guest_email');
 
         $hasPriorOrder = Order::query()
