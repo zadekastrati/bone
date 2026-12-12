@@ -261,7 +261,7 @@ class CheckoutService
 
         $discountCode = DiscountCode::query()->where('code', strtoupper($code))->first();
 
-        if ($discountCode === null || $discountCode->isUsed()) {
+        if ($discountCode === null || $discountCode->isUsed() || $discountCode->hasExpired() || ! $discountCode->hasStarted()) {
             return null;
         }
 

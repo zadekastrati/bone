@@ -12,6 +12,8 @@ class DiscountCode extends Model
         'label',
         'percent_off',
         'unlimited_uses',
+        'valid_from',
+        'valid_until',
     ];
 
     /**
@@ -21,6 +23,8 @@ class DiscountCode extends Model
         'percent_off' => 'integer',
         'unlimited_uses' => 'boolean',
         'used_at' => 'datetime',
+        'valid_from' => 'datetime',
+        'valid_until' => 'datetime',
     ];
 
     public function usedByOrder(): BelongsTo
@@ -41,5 +45,21 @@ class DiscountCode extends Model
         }
 
         return $this->used_at !== null;
+    }
+
+    /**
+     * Null means no lower bound — immediately active.
+     */
+    public function hasStarted(): bool
+    {
+        return $this->valid_from === null || now()->gte($this->valid_from);
+    }
+
+    /**
+     * Null means no upper bound — never expires.
+     */
+    public function hasExpired(): bool
+    {
+        return $this->valid_until !== null && now()->gte($this->valid_until);
     }
 }

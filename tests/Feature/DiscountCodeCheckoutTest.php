@@ -80,6 +80,17 @@ class DiscountCodeCheckoutTest extends TestCase
         ]);
     }
 
+    private function makeCodeWithWindow(?\DateTimeInterface $validFrom, ?\DateTimeInterface $validUntil): DiscountCode
+    {
+        return DiscountCode::create([
+            'code' => 'WINDOW-TEST'.uniqid(),
+            'label' => 'Test window',
+            'percent_off' => 20,
+            'valid_from' => $validFrom,
+            'valid_until' => $validUntil,
+        ]);
+    }
+
     public function test_valid_discount_code_takes_the_percent_off_the_subtotal_only_not_shipping(): void
     {
         $code = $this->makeCode(30);
@@ -287,5 +298,54 @@ class DiscountCodeCheckoutTest extends TestCase
             ->assertSessionHasErrors('discount_code');
 
         $this->assertSame(1, Order::query()->count());
+    }
+
+    public function test_a_code_within_its_validity_window_works_normally(): void
+    {
+        $code = $this->makeCodeWithWindow(now()->subDay(), now()->addDay());
+        $this->addVariantToCart(1, '50.00');
+
+        $payload = $this->validCheckoutPayload();
+        $payload['discount_code'] = $code->code;
+
+        $this->post(route('checkout.store'), $payload)->assertSessionDoesntHaveErrors();
+
+        $order = Order::query()->latest('id')->firstOrFail();
+        $this->assertSame($code->id, $order->discount_code_id);
+    }
+
+    public function test_an_expired_code_is_rejected(): void
+    {
+        $code = $this->makeCodeWithWindow(null, now()->subDay());
+        $this->addVariantToCart(1, '50.00');
+
+        $payload = $this->validCheckoutPayload();
+        $payload['discount_code'] = $code->code;
+
+        $this->post(route('checkout.store'), $payload)
+            ->assertSessionHasErrors('discount_code');
+
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_a_code_that_has_not_started_yet_is_rejected(): void
+    {
+        $code = $this->makeCodeWithWindow(now()->addDay(), null);
+        $this->addVariantToCart(1, '50.00');
+
+        $payload = $this->validCheckoutPayload();
+        $payload['discount_code'] = $code->code;
+
+        $this->post(route('checkout.store'), $payload)
+            ->assertSessionHasErrors('discount_code');
+
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_a_code_with_no_window_at_all_never_expires_or_waits(): void
+    {
+        $code = $this->makeCode(30);
+        $this->assertFalse($code->hasExpired());
+        $this->assertTrue($code->hasStarted());
     }
 }
