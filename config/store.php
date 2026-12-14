@@ -85,8 +85,8 @@ return [
         'default_country' => env('STORE_DEFAULT_COUNTRY', 'XK'),
 
         // Orders with a subtotal strictly over this (EUR, the base store
-        // currency) ship free — exactly €100.00 still pays normal shipping.
-        'free_over' => env('STORE_FREE_SHIPPING_OVER', '100.00'),
+        // currency) ship free — exactly €59.00 still pays normal shipping.
+        'free_over' => env('STORE_FREE_SHIPPING_OVER', '59.00'),
     ],
 
     /*
