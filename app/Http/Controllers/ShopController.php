@@ -106,13 +106,15 @@ class ShopController extends Controller
 
         // Mixed across every category — "More to Explore" is meant to surface
         // the wider catalog rather than just this product's own category.
+        // Random order (not newest-first) so it isn't dominated by whatever
+        // collection was added most recently — every active product gets a
+        // chance to show up here, not just the latest drop.
         $relatedProducts = Product::query()
             ->where('is_active', true)
             ->where('id', '!=', $product->id)
             ->with(['images', 'category', 'variants'])
             ->withSum('variants', 'stock_quantity')
-            ->orderByDesc('created_at')
-            ->orderBy('id')
+            ->inRandomOrder()
             ->limit(16)
             ->get();
 
