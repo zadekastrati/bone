@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\MediaLibraryController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\SitePageController as AdminSitePageController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\SitemapController;
 use App\Enums\TrainingTag;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SitePage;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -88,10 +90,10 @@ Route::get('/robots.txt', function (): \Illuminate\Http\Response {
     return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain']);
 })->name('robots');
 
-Route::view('/about', 'about')->name('about');
+Route::get('/about', fn () => view('about', ['page' => SitePage::firstWhere('key', 'about')]))->name('about');
 Route::view('/contact', 'contact')->name('contact');
-Route::view('/terms-and-conditions', 'terms-and-conditions')->name('terms');
-Route::view('/returns', 'returns')->name('returns');
+Route::get('/terms-and-conditions', fn () => view('terms-and-conditions', ['page' => SitePage::firstWhere('key', 'terms')]))->name('terms');
+Route::get('/returns', fn () => view('returns', ['page' => SitePage::firstWhere('key', 'returns')]))->name('returns');
 Route::view('/size-guide', 'size-guide')->name('size-guide');
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware(['auth', 'throttle:10,1'])
@@ -276,6 +278,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('orders/{order}/invoice', [AdminOrderController::class, 'invoice'])->name('orders.invoice');
         Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update', 'destroy']);
         Route::get('discount-codes', [AdminDiscountCodeController::class, 'index'])->name('discount-codes.index');
+        Route::get('site-pages', [AdminSitePageController::class, 'index'])->name('site-pages.index');
+        Route::get('site-pages/{sitePage}/edit', [AdminSitePageController::class, 'edit'])->name('site-pages.edit');
+        Route::put('site-pages/{sitePage}', [AdminSitePageController::class, 'update'])->name('site-pages.update');
     });
 });
 

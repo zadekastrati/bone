@@ -7,12 +7,14 @@ use App\Models\ContactMessage;
 use App\Models\DiscountCode;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SitePage;
 use App\Models\User;
 use App\Policies\CategoryPolicy;
 use App\Policies\ContactMessagePolicy;
 use App\Policies\DiscountCodePolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\ProductPolicy;
+use App\Policies\SitePagePolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
@@ -30,6 +32,7 @@ class AuthServiceProvider extends ServiceProvider
         Order::class => OrderPolicy::class,
         ContactMessage::class => ContactMessagePolicy::class,
         DiscountCode::class => DiscountCodePolicy::class,
+        SitePage::class => SitePagePolicy::class,
     ];
 
     /**

@@ -10,8 +10,12 @@
         ->where('sale_ends_at', '>=', now())
         ->exists();
 
+    // Cast to int for display — a human reads "orders over €59", not "€59.00".
+    $freeShippingOver = (int) config('store.shipping.free_over');
+
     $items = [
-        ['text' => __('Free shipping on orders over :amount', ['amount' => config('store.currency_symbol') . '100'])],
+        ['text' => __('New collection just dropped — shop now')],
+        ['text' => __('Free shipping on orders over :amount', ['amount' => config('store.currency_symbol') . $freeShippingOver])],
         ['text' => __('Cash on delivery available in Kosovo, North Macedonia & Albania')],
         ['text' => __('Sign up for first-order perks & restock news')],
     ];
