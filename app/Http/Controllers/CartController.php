@@ -37,13 +37,22 @@ class CartController extends Controller
                 : back()->withInput()->with('error', $message);
         }
 
-        $this->cart->add($variant->id, (int) $request->validated('quantity'));
+        $quantity = (int) $request->validated('quantity');
+
+        $this->cart->add($variant->id, $quantity);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'count' => $this->cart->count(),
                 'subtotal' => $this->cart->subtotal(),
                 'message' => __('Added to cart.'),
+                // For the Meta Pixel AddToCart event fired from the product
+                // page — the authoritative SKU/price of what was *actually*
+                // added, straight from the server, rather than the client
+                // re-deriving it from the color/size radio it just submitted.
+                'sku' => $variant->sku,
+                'quantity' => $quantity,
+                'value' => bcmul((string) $variant->product->price, (string) $quantity, 2),
             ]);
         }
 
