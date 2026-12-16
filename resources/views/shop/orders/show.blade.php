@@ -143,28 +143,48 @@
 
     {{-- Fires once, only on the redirect right after checkout (session('success')
          is a one-time flash) — not on later visits to this same order from "My
-         orders", which would otherwise double-count the purchase in Meta.
-         content_ids/contents use each item's SKU (matching the Meta catalog
-         feed, not our internal order/order-item IDs), and value excludes
-         shipping — it's the products total only. The eventID (the order
-         number) lets Meta de-duplicate this against a future server-side
-         Conversions API Purchase event sent with the same ID. --}}
-    @if (session('success') && config('services.meta_pixel.id'))
+         orders", which would otherwise double-count the purchase in both
+         Meta and GA4. content_ids/contents/items use each item's SKU
+         (matching the Meta catalog feed, not our internal order/order-item
+         IDs), and value excludes shipping — it's the products total only.
+         The eventID (the order number) lets Meta de-duplicate this against a
+         future server-side Conversions API Purchase event sent with the same
+         ID; GA4's transaction_id serves the same de-dup purpose there. --}}
+    @if (session('success') && (config('services.meta_pixel.id') || config('services.google_analytics.measurement_id')))
         @php
             $__pixelItems = $order->items->filter(fn ($item) => filled($item->sku));
             $__pixelContentIds = $__pixelItems->pluck('sku')->values();
             $__pixelContents = $__pixelItems->map(fn ($item) => ['id' => $item->sku, 'quantity' => $item->quantity])->values();
             $__pixelValue = bcsub((string) $order->subtotal, (string) $order->discount_amount, 2);
+            $__gaItems = $__pixelItems->map(fn ($item) => [
+                'item_id' => $item->sku,
+                'item_name' => $item->product_name,
+                'price' => (float) $item->unit_price,
+                'quantity' => $item->quantity,
+            ])->values();
         @endphp
-        <script>
-            fbq('track', 'Purchase', {
-                content_ids: {!! json_encode($__pixelContentIds) !!},
-                content_type: 'product',
-                contents: {!! json_encode($__pixelContents) !!},
-                value: {{ $__pixelValue }},
-                currency: 'EUR',
-                order_id: {!! json_encode($order->order_number) !!},
-            }, {eventID: {!! json_encode($order->order_number) !!}});
-        </script>
+        @if (config('services.meta_pixel.id'))
+            <script>
+                fbq('track', 'Purchase', {
+                    content_ids: {!! json_encode($__pixelContentIds) !!},
+                    content_type: 'product',
+                    contents: {!! json_encode($__pixelContents) !!},
+                    value: {{ $__pixelValue }},
+                    currency: 'EUR',
+                    order_id: {!! json_encode($order->order_number) !!},
+                }, {eventID: {!! json_encode($order->order_number) !!}});
+            </script>
+        @endif
+        @if (config('services.google_analytics.measurement_id'))
+            <script>
+                gtag('event', 'purchase', {
+                    transaction_id: {!! json_encode($order->order_number) !!},
+                    value: {{ $__pixelValue }},
+                    currency: 'EUR',
+                    shipping: {{ number_format((float) $order->shipping_amount, 2, '.', '') }},
+                    items: {!! json_encode($__gaItems) !!},
+                });
+            </script>
+        @endif
     @endif
 @endsection

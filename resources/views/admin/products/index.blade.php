@@ -8,7 +8,7 @@
         <a href="{{ route('admin.products.create') }}" class="btn-primary">New product</a>
     </x-page-header>
 
-    <div x-data="adminLiveSearch('products-results')">
+    <div x-data="liveSearch('products-results')">
         <form method="GET" action="{{ route('admin.products.index') }}" class="search-bar mt-8 flex flex-wrap items-end gap-4" x-ref="form">
             <div class="min-w-0 flex-1">
                 <label for="q" class="form-label">Search</label>

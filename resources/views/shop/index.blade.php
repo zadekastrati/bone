@@ -36,7 +36,7 @@
         @endauth
     </x-page-header>
 
-    <div x-data="adminLiveSearch('shop-results')">
+    <div x-data="liveSearch('shop-results')">
     {{-- Shop toolbar: search + context (full-width on small screens) --}}
     <div class="mb-12 flex flex-col gap-4 rounded-2xl border border-zinc-200/70 bg-white/90 p-4 shadow-soft ring-1 ring-zinc-900/[0.03] sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div class="min-w-0 flex-1 sm:max-w-xl">

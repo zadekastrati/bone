@@ -14,6 +14,97 @@ Alpine.store('cart', {
 });
 
 /**
+ * Live search for index pages (admin products/orders/users/messages, and the
+ * public shop listing). Attach via x-data="liveSearch('some-results-id')" on
+ * a wrapper that contains a <form x-ref="form"> and a #some-results-id
+ * results container. Text inputs search after 2+ characters (or 0, to
+ * clear); selects/checkboxes search immediately on change. Pagination links
+ * inside the results container are intercepted too, so browsing stays a
+ * single fetch swap.
+ *
+ * Lives here (not admin.js) because the shop page needs it too, and admin.js
+ * is never loaded on storefront pages — see the admin-bundle note below.
+ */
+Alpine.data('liveSearch', (resultsId) => ({
+    loading: false,
+    _timer: null,
+    _controller: null,
+
+    init() {
+        const form = this.$refs.form;
+        if (! form) {
+            return;
+        }
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.run(this.buildUrl(form));
+        });
+
+        form.querySelectorAll('input[type="search"], input[type="text"]').forEach((el) => {
+            el.addEventListener('input', () => {
+                const length = el.value.trim().length;
+                if (length === 0 || length >= 2) {
+                    this.debounced(form);
+                }
+            });
+        });
+
+        form.querySelectorAll('select, input[type="checkbox"]').forEach((el) => {
+            el.addEventListener('change', () => this.run(this.buildUrl(form)));
+        });
+
+        const results = document.getElementById(resultsId);
+        if (results) {
+            results.addEventListener('click', (event) => {
+                const link = event.target.closest('a[href]');
+                if (! link || ! results.contains(link) || ! link.closest('.pagination-wrap')) {
+                    return;
+                }
+                event.preventDefault();
+                this.run(link.href);
+            });
+        }
+    },
+
+    buildUrl(form) {
+        const params = new URLSearchParams(new FormData(form)).toString();
+
+        return form.action + (params ? '?' + params : '');
+    },
+
+    debounced(form) {
+        clearTimeout(this._timer);
+        this._timer = setTimeout(() => this.run(this.buildUrl(form)), 350);
+    },
+
+    async run(url) {
+        this._controller?.abort();
+        this._controller = new AbortController();
+        this.loading = true;
+
+        try {
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: this._controller.signal,
+            });
+            const html = await response.text();
+            const results = document.getElementById(resultsId);
+            if (results) {
+                results.innerHTML = html;
+            }
+            window.history.replaceState({}, '', url);
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                throw error;
+            }
+        } finally {
+            this.loading = false;
+        }
+    },
+}));
+
+/**
  * Any <form data-cart-form> (add to cart, update quantity, remove line)
  * submits via fetch instead of a full page reload. Cooperates with
  * data-confirm above — if both are present, this waits for the confirm
@@ -173,13 +264,13 @@ document.addEventListener('submit', (event) => {
 
 /**
  * Admin pages (layouts/admin.blade.php sets <body data-admin-bundle>) need a
- * meaningfully larger chunk of Alpine components — live search, notification
- * polling, drag-and-drop, the media library picker — that storefront pages
- * never touch. Loading admin.js as a dynamic import keeps that code out of
- * the bundle every shop/cart/checkout visitor downloads; it must resolve
- * (and register its Alpine.data/store calls) before Alpine.start() runs, or
- * any x-data="adminLiveSearch(...)" etc. already in the DOM would fail to
- * find their component.
+ * meaningfully larger chunk of Alpine components — notification polling,
+ * drag-and-drop, the media library picker — that storefront pages never
+ * touch. Loading admin.js as a dynamic import keeps that code out of the
+ * bundle every shop/cart/checkout visitor downloads; it must resolve (and
+ * register its Alpine.data/store calls) before Alpine.start() runs, or any
+ * x-data="orderRow(...)" etc. already in the DOM would fail to find their
+ * component.
  */
 (async () => {
     if (document.body.dataset.adminBundle) {

@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header title="Orders" subtitle="Update fulfillment, tracking, and payment status after bank transfers clear." />
 
-    <div x-data="adminLiveSearch('orders-results')">
+    <div x-data="liveSearch('orders-results')">
         <form method="GET" action="{{ route('admin.orders.index') }}" class="search-bar mt-8 flex flex-wrap items-end gap-4" x-ref="form">
             <div class="min-w-0 flex-1">
                 <label for="q" class="form-label">Search</label>

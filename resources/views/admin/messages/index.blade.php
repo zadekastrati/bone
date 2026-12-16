@@ -16,7 +16,7 @@
         @endif
     </x-page-header>
 
-    <div x-data="adminLiveSearch('messages-results')">
+    <div x-data="liveSearch('messages-results')">
         <form method="GET" action="{{ route('admin.messages.index') }}" class="search-bar mt-8 flex flex-wrap items-end gap-4" x-ref="form">
             <div class="min-w-0 flex-1">
                 <label for="q" class="form-label">Search</label>

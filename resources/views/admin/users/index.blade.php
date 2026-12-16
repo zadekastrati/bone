@@ -7,7 +7,7 @@
         <a href="{{ route('admin.users.create') }}" class="btn-primary">New user</a>
     </x-page-header>
 
-    <div x-data="adminLiveSearch('users-results')">
+    <div x-data="liveSearch('users-results')">
         <form method="GET" action="{{ route('admin.users.index') }}" class="search-bar mt-8" x-ref="form">
             <div class="min-w-0 flex-1">
                 <label for="q" class="form-label">Search</label>

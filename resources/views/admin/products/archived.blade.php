@@ -7,7 +7,7 @@
         <a href="{{ route('admin.products.index') }}" class="btn-secondary">Back to products</a>
     </x-page-header>
 
-    <div x-data="adminLiveSearch('products-archived-results')">
+    <div x-data="liveSearch('products-archived-results')">
         <form method="GET" action="{{ route('admin.products.archived') }}" class="search-bar mt-8 flex flex-wrap items-end gap-4" x-ref="form">
             <div class="min-w-0 flex-1">
                 <label for="q" class="form-label">Search</label>
