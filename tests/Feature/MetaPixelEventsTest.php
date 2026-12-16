@@ -66,6 +66,50 @@ class MetaPixelEventsTest extends TestCase
             ->assertDontSee('ViewContent', false);
     }
 
+    public function test_ga4_view_item_and_add_to_cart_fire_on_the_product_page(): void
+    {
+        config(['services.google_analytics.measurement_id' => 'G-K8M211L8J8']);
+        [$category, $product] = $this->makeProductWithVariant();
+
+        $this->get(route('shop.product', [$category, $product]))
+            ->assertOk()
+            ->assertSee("gtag('event', 'view_item'", false)
+            ->assertSee(strtoupper($product->slug), false)
+            ->assertSee("gtag('event', 'add_to_cart'", false)
+            ->assertSee('The Scrunch Leggings', false)
+            ->assertSee("currency: 'EUR'", false);
+    }
+
+    public function test_ga4_events_are_absent_when_measurement_id_is_not_configured(): void
+    {
+        config(['services.google_analytics.measurement_id' => null]);
+        [$category, $product] = $this->makeProductWithVariant();
+
+        $this->get(route('shop.product', [$category, $product]))
+            ->assertOk()
+            ->assertDontSee('view_item', false)
+            ->assertDontSee('add_to_cart', false);
+    }
+
+    public function test_initiate_checkout_and_begin_checkout_fire_on_the_checkout_page(): void
+    {
+        config([
+            'services.meta_pixel.id' => '1582989499361671',
+            'services.google_analytics.measurement_id' => 'G-K8M211L8J8',
+        ]);
+        [, , $variant] = $this->makeProductWithVariant();
+
+        $this->withSession(['store_cart' => [$variant->id => 3]])
+            ->get(route('checkout.create'))
+            ->assertOk()
+            ->assertSee("fbq('track', 'InitiateCheckout'", false)
+            ->assertSee('num_items: 3', false)
+            ->assertSee('value: 126.00', false)
+            ->assertSee("gtag('event', 'begin_checkout'", false)
+            ->assertSee($variant->sku, false)
+            ->assertSee("currency: 'EUR'", false);
+    }
+
     public function test_adding_to_cart_returns_the_sku_and_value_needed_for_the_add_to_cart_pixel(): void
     {
         [, , $variant] = $this->makeProductWithVariant();
@@ -159,5 +203,35 @@ class MetaPixelEventsTest extends TestCase
         $this->get($url)
             ->assertOk()
             ->assertDontSee('Purchase', false);
+    }
+
+    public function test_ga4_purchase_fires_on_the_confirmation_page_with_the_transaction_id_and_items(): void
+    {
+        config(['services.google_analytics.measurement_id' => 'G-K8M211L8J8']);
+        $order = $this->makeOrderWithItems();
+
+        $url = URL::signedRoute('orders.guest-confirmation', ['order' => $order]);
+
+        $this->withSession(['success' => 'Order placed.'])
+            ->get($url)
+            ->assertOk()
+            ->assertSee("gtag('event', 'purchase'", false)
+            ->assertSee("transaction_id: \"{$order->order_number}\"", false)
+            ->assertSee('value: 106.00', false)
+            ->assertSee('shipping: 3.00', false)
+            ->assertSee('THE-SCRUNCH-LEGGINGS-BLA-S', false)
+            ->assertSee('THE-CORE-TANK-TAU-M', false);
+    }
+
+    public function test_ga4_purchase_does_not_fire_again_on_a_later_visit_without_the_success_flash(): void
+    {
+        config(['services.google_analytics.measurement_id' => 'G-K8M211L8J8']);
+        $order = $this->makeOrderWithItems();
+
+        $url = URL::signedRoute('orders.guest-confirmation', ['order' => $order]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertDontSee('purchase', false);
     }
 }

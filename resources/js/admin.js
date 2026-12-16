@@ -2,8 +2,8 @@
  * Admin-only Alpine components. Dynamically imported from app.js (only when
  * <body data-admin-bundle> is present, see layouts/admin.blade.php) so
  * storefront visitors never download this bundle — it's a meaningful chunk
- * of JS (live search, notifications polling, drag-and-drop, the media
- * library picker) that has no reason to ship to shop/cart/checkout pages.
+ * of JS (notifications polling, drag-and-drop, the media library picker)
+ * that has no reason to ship to shop/cart/checkout pages.
  *
  * Uses window.Alpine (already set by app.js before this import runs) rather
  * than importing 'alpinejs' again, so there's only ever one Alpine instance.
@@ -11,98 +11,11 @@
 const Alpine = window.Alpine;
 
 /**
- * Live search for admin index pages (products, orders, users, messages).
- * Attach via x-data="adminLiveSearch('some-results-id')" on a wrapper that
- * contains a <form x-ref="form"> and a #some-results-id results container.
- * Text inputs search after 2+ characters (or 0, to clear); selects/checkboxes
- * search immediately on change. Pagination links inside the results
- * container are intercepted too, so browsing stays a single fetch swap.
- */
-Alpine.data('adminLiveSearch', (resultsId) => ({
-    loading: false,
-    _timer: null,
-    _controller: null,
-
-    init() {
-        const form = this.$refs.form;
-        if (! form) {
-            return;
-        }
-
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            this.run(this.buildUrl(form));
-        });
-
-        form.querySelectorAll('input[type="search"], input[type="text"]').forEach((el) => {
-            el.addEventListener('input', () => {
-                const length = el.value.trim().length;
-                if (length === 0 || length >= 2) {
-                    this.debounced(form);
-                }
-            });
-        });
-
-        form.querySelectorAll('select, input[type="checkbox"]').forEach((el) => {
-            el.addEventListener('change', () => this.run(this.buildUrl(form)));
-        });
-
-        const results = document.getElementById(resultsId);
-        if (results) {
-            results.addEventListener('click', (event) => {
-                const link = event.target.closest('a[href]');
-                if (! link || ! results.contains(link) || ! link.closest('.pagination-wrap')) {
-                    return;
-                }
-                event.preventDefault();
-                this.run(link.href);
-            });
-        }
-    },
-
-    buildUrl(form) {
-        const params = new URLSearchParams(new FormData(form)).toString();
-
-        return form.action + (params ? '?' + params : '');
-    },
-
-    debounced(form) {
-        clearTimeout(this._timer);
-        this._timer = setTimeout(() => this.run(this.buildUrl(form)), 350);
-    },
-
-    async run(url) {
-        this._controller?.abort();
-        this._controller = new AbortController();
-        this.loading = true;
-
-        try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: this._controller.signal,
-            });
-            const html = await response.text();
-            const results = document.getElementById(resultsId);
-            if (results) {
-                results.innerHTML = html;
-            }
-            window.history.replaceState({}, '', url);
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                throw error;
-            }
-        } finally {
-            this.loading = false;
-        }
-    },
-}));
-
-/**
  * Expandable order-detail rows on the admin orders index (see
  * admin/orders/partials/results.blade.php). Each order's <tbody> gets its own
  * scope; the detail fragment (items, customer info, quick actions) is fetched
  * once on first expand and cached, so re-toggling never re-hits the server.
- * Works after an adminLiveSearch swap too, since Alpine auto-initializes
+ * Works after a liveSearch swap too, since Alpine auto-initializes
  * x-data on any element added to the DOM.
  */
 Alpine.data('orderRow', (detailsUrl) => ({
@@ -137,7 +50,7 @@ Alpine.data('orderRow', (detailsUrl) => ({
 /**
  * Admin header notification bell. Attach via
  * x-data="adminNotifications(indexUrl, seenUrl)" (both routes passed in from
- * Blade, mirroring adminLiveSearch above). Polls for new orders/messages so
+ * Blade, mirroring liveSearch in app.js). Polls for new orders/messages so
  * the badge and dropdown update without a page refresh, on every admin page
  * since this lives in layouts/admin.blade.php.
  */

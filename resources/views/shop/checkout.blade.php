@@ -265,4 +265,37 @@
             </div>
         </aside>
     </div>
+
+    @if (config('services.meta_pixel.id') || config('services.google_analytics.measurement_id'))
+        @php
+            // Products total only (no shipping, since that's not known/chosen
+            // yet at this point) — fires on every load of this page, same as
+            // ViewContent does on a product page.
+            $__pixelNumItems = (int) $lines->sum('quantity');
+            $__pixelItems = $lines->map(fn (array $line) => [
+                'item_id' => $line['variant']->sku,
+                'item_name' => $line['variant']->product->name,
+                'price' => (float) $line['variant']->product->price,
+                'quantity' => $line['quantity'],
+            ])->values();
+        @endphp
+        @if (config('services.meta_pixel.id'))
+            <script>
+                fbq('track', 'InitiateCheckout', {
+                    value: {{ number_format((float) $subtotal, 2, '.', '') }},
+                    currency: 'EUR',
+                    num_items: {{ $__pixelNumItems }},
+                });
+            </script>
+        @endif
+        @if (config('services.google_analytics.measurement_id'))
+            <script>
+                gtag('event', 'begin_checkout', {
+                    value: {{ number_format((float) $subtotal, 2, '.', '') }},
+                    currency: 'EUR',
+                    items: {!! json_encode($__pixelItems) !!},
+                });
+            </script>
+        @endif
+    @endif
 @endsection

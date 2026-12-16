@@ -396,4 +396,43 @@
         })();
     </script>
     @endif
+
+    @if (config('services.google_analytics.measurement_id'))
+    <script>
+        (function () {
+            if (typeof gtag !== 'function') {
+                return;
+            }
+
+            gtag('event', 'view_item', {
+                currency: 'EUR',
+                value: {{ number_format((float) $product->price, 2, '.', '') }},
+                items: [{
+                    item_id: {!! json_encode(strtoupper($product->slug)) !!},
+                    item_name: {!! json_encode($product->name) !!},
+                    price: {{ number_format((float) $product->price, 2, '.', '') }},
+                    quantity: 1,
+                }],
+            });
+
+            window.addEventListener('cart-updated', function (event) {
+                var detail = (event.detail && event.detail.sku) ? event.detail : null;
+                if (! detail) {
+                    return;
+                }
+
+                gtag('event', 'add_to_cart', {
+                    currency: 'EUR',
+                    value: parseFloat(detail.value),
+                    items: [{
+                        item_id: detail.sku,
+                        item_name: {!! json_encode($product->name) !!},
+                        price: {{ number_format((float) $product->price, 2, '.', '') }},
+                        quantity: detail.quantity,
+                    }],
+                });
+            });
+        })();
+    </script>
+    @endif
 @endsection
