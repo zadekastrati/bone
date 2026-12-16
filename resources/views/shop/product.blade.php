@@ -354,4 +354,46 @@
         });
     </script>
     @endif
+
+    @if (config('services.meta_pixel.id'))
+    {{--
+        Meta catalog ads need the content_ids below to exactly match the
+        catalog feed: the product GROUP id is the slug in uppercase
+        (ViewContent), the item id is the specific variant's SKU
+        (AddToCart). Currency is always 'EUR' — every stored price is
+        already in that base currency regardless of what a shopper's
+        country selector displays, so this must never read from the
+        display-currency config.
+    --}}
+    <script>
+        (function () {
+            if (typeof fbq !== 'function') {
+                return;
+            }
+
+            fbq('track', 'ViewContent', {
+                content_ids: [{!! json_encode(strtoupper($product->slug)) !!}],
+                content_type: 'product_group',
+                content_name: {!! json_encode($product->name) !!},
+                value: {{ number_format((float) $product->price, 2, '.', '') }},
+                currency: 'EUR',
+            });
+
+            window.addEventListener('cart-updated', function (event) {
+                var detail = (event.detail && event.detail.sku) ? event.detail : null;
+                if (! detail) {
+                    return;
+                }
+
+                fbq('track', 'AddToCart', {
+                    content_ids: [detail.sku],
+                    content_type: 'product',
+                    contents: [{ id: detail.sku, quantity: detail.quantity }],
+                    value: parseFloat(detail.value),
+                    currency: 'EUR',
+                });
+            });
+        })();
+    </script>
+    @endif
 @endsection
